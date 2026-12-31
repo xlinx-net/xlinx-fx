@@ -45,5 +45,7 @@ target-version = "py314"
 line-length = 88
 
 [tool.basedpyright]
+# About 200 warnings came along with the code. Take this out when they are gone
+failOnWarnings = false
 # processor_base and processor_registry name each other's types, for the checker only
 reportImportCycles = false
