@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  # release.yaml runs these same checks for each push to main
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: ${{ github.event_name == 'pull_request' }}
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run basedpyright --level error src
+      - run: uv run pytest
+      - run: uv build
+      - name: Nothing is built at xlinx/ itself, which other packages share
+        run: |
+          python3 - dist/*.whl <<'EOF'
+          import sys, zipfile
+          names = zipfile.ZipFile(sys.argv[1]).namelist()
+          wrong = [n for n in names if n.startswith("xlinx/") and not n.startswith("xlinx/fx/")]
+          sys.exit(f"at xlinx/: {wrong}" if wrong or "xlinx/fx/py.typed" not in names else 0)
+          EOF
+      - name: What was built can be used
+        run: uv run --isolated --no-project --with dist/*.whl python -c "import xlinx.fx.logging, xlinx.fx.mqtt, xlinx.fx.homeassistant, xlinx.fx.events, xlinx.fx.service.cli"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
