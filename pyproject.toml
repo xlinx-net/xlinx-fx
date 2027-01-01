@@ -1,6 +1,6 @@
 [project]
 name = "xlinx-fx"
-version = "0.1.0"
+version = "0.1.1"
 description = "What a small Python service needs around its own work: logs, settings, MQTT that comes back by itself, Home Assistant discovery, and a command line"
 readme = "README.md"
 requires-python = ">=3.14"
